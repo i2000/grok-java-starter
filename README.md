@@ -1,2 +1,69 @@
 # grok-java-starter
-A minimal Spring Boot starter for the Grok (xAI) API — chat completions with a clean, production-shaped Java client.
+
+A minimal, production-shaped **Spring Boot** starter for the **Grok (xAI) API**.
+It wraps the OpenAI-compatible `POST /v1/chat/completions` endpoint in a small,
+dependency-light Java client (JDK `HttpClient` + Jackson) and exposes it as a
+simple REST API — a clean starting point for building Java services on Grok.
+
+## Features
+
+- **Zero-SDK client** — `GrokClient` uses only the JDK HttpClient; no vendor SDK to fight with
+- **Multi-turn ready** — send a single message or a full role/content message list
+- **Config via environment** — API key comes from `XAI_API_KEY`, never from committed files
+- **Typed configuration** — `GrokProperties` (`@ConfigurationProperties`) for base URL and model
+- **Clear failure modes** — non-2xx responses and a missing key raise a dedicated `GrokApiException`
+
+## Quick start
+
+Requirements: **Java 17+** and **Maven 3.9+**, plus an xAI API key.
+
+```bash
+export XAI_API_KEY=xai-your-key-here
+mvn spring-boot:run
+```
+
+Call it:
+
+```bash
+curl -s http://localhost:8080/api/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"message": "Explain Spring IoC in one sentence"}'
+# {"reply": "..."}
+```
+
+Health check:
+
+```bash
+curl http://localhost:8080/api/health
+# {"status":"ok"}
+```
+
+## Project structure
+
+```
+src/main/java/com/i2000/grok/
+├── GrokJavaStarterApplication.java   # Spring Boot entry point
+├── GrokProperties.java               # xai.* typed configuration
+├── GrokClient.java                   # chat completions client
+└── ChatController.java               # POST /api/chat, GET /api/health
+src/main/resources/
+└── application.yml                   # port, base URL, model, key binding
+```
+
+## Configuration
+
+| Property        | Environment variable | Default                  |
+| --------------- | -------------------- | ------------------------ |
+| `xai.api-key`   | `XAI_API_KEY`        | *(required)*             |
+| `xai.base-url`  | —                    | `https://api.x.ai/v1`    |
+| `xai.model`     | —                    | `grok-4`                 |
+
+## Roadmap ideas
+
+- Streaming responses (SSE) for token-by-token output
+- Conversation memory per session
+- Retry with backoff for transient API errors
+
+## License
+
+MIT

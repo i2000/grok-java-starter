@@ -1,0 +1,8 @@
+server:
+  port: 8080
+
+xai:
+  # Set your key via environment variable: export XAI_API_KEY=xai-...
+  api-key: ${XAI_API_KEY:}
+  base-url: https://api.x.ai/v1
+  model: grok-4
