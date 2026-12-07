@@ -9,6 +9,7 @@ simple REST API — a clean starting point for building Java services on Grok.
 
 - **Zero-SDK client** — `GrokClient` uses only the JDK HttpClient; no vendor SDK to fight with
 - **Multi-turn ready** — send a single message or a full role/content message list
+- **Streaming (SSE)** — `chatStream` yields reply chunks token by token; also served over HTTP as Server-Sent Events
 - **Config via environment** — API key comes from `XAI_API_KEY`, never from committed files
 - **Typed configuration** — `GrokProperties` (`@ConfigurationProperties`) for base URL and model
 - **Clear failure modes** — non-2xx responses and a missing key raise a dedicated `GrokApiException`
@@ -31,6 +32,15 @@ curl -s http://localhost:8080/api/chat \
 # {"reply": "..."}
 ```
 
+Stream the reply token by token (Server-Sent Events):
+
+```bash
+curl -N "http://localhost:8080/api/chat/stream?message=Explain%20Spring%20IoC"
+# data:Spring
+# data: IoC
+# ...
+```
+
 Health check:
 
 ```bash
@@ -45,7 +55,7 @@ src/main/java/com/i2000/grok/
 ├── GrokJavaStarterApplication.java   # Spring Boot entry point
 ├── GrokProperties.java               # xai.* typed configuration
 ├── GrokClient.java                   # chat completions client
-└── ChatController.java               # POST /api/chat, GET /api/health
+└── ChatController.java               # POST /api/chat, GET /api/chat/stream (SSE), GET /api/health
 src/main/resources/
 └── application.yml                   # port, base URL, model, key binding
 ```
@@ -60,7 +70,6 @@ src/main/resources/
 
 ## Roadmap ideas
 
-- Streaming responses (SSE) for token-by-token output
 - Conversation memory per session
 - Retry with backoff for transient API errors
 
