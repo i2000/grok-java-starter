@@ -2,7 +2,9 @@ package com.i2000.grok;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
@@ -20,9 +23,11 @@ import java.util.stream.Stream;
 public class ChatController {
 
     private final GrokClient grokClient;
+    private final SessionChatService sessionChatService;
 
-    public ChatController(GrokClient grokClient) {
+    public ChatController(GrokClient grokClient, SessionChatService sessionChatService) {
         this.grokClient = grokClient;
+        this.sessionChatService = sessionChatService;
     }
 
     @GetMapping("/health")
@@ -34,14 +39,42 @@ public class ChatController {
      * POST /api/chat
      * Body: {"message": "Explain IoC in one sentence"}
      * Response: {"reply": "..."}
+     *
+     * With a session id — {"sessionId": "s1", "message": "..."} — the call
+     * is multi-turn: earlier turns of that session are sent as context and
+     * the new exchange is remembered. Without one it stays one-shot.
      */
     @PostMapping("/chat")
     public ResponseEntity<Map<String, String>> chat(@RequestBody ChatRequest request) {
         if (request.message() == null || request.message().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "message must not be blank"));
         }
+        if (request.sessionId() != null && !request.sessionId().isBlank()) {
+            String reply = sessionChatService.chat(request.sessionId(), request.message());
+            return ResponseEntity.ok(Map.of("reply", reply, "sessionId", request.sessionId()));
+        }
         String reply = grokClient.chat(request.message());
         return ResponseEntity.ok(Map.of("reply", reply));
+    }
+
+    /**
+     * GET /api/chat/session/{sessionId}
+     * Returns the session's stored history: {"sessionId": ..., "messages": [...]}
+     */
+    @GetMapping("/chat/session/{sessionId}")
+    public Map<String, Object> sessionHistory(@PathVariable String sessionId) {
+        List<Map<String, String>> messages = sessionChatService.history(sessionId);
+        return Map.of("sessionId", sessionId, "messages", messages);
+    }
+
+    /**
+     * DELETE /api/chat/session/{sessionId}
+     * Forgets the session's whole history.
+     */
+    @DeleteMapping("/chat/session/{sessionId}")
+    public Map<String, String> clearSession(@PathVariable String sessionId) {
+        sessionChatService.clear(sessionId);
+        return Map.of("status", "cleared", "sessionId", sessionId);
     }
 
     /**
@@ -72,6 +105,6 @@ public class ChatController {
         return ResponseEntity.ok(emitter);
     }
 
-    public record ChatRequest(String message) {
+    public record ChatRequest(String message, String sessionId) {
     }
 }
