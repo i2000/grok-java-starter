@@ -90,7 +90,7 @@ src/main/resources/
 
 ## Roadmap ideas
 
-- Retry with backoff for transient API errors
+All planned items are done: unit tests, SSE streaming, per-session conversation memory, and retry with backoff for transient API errors.
 
 ## License
 
